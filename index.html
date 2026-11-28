@@ -491,7 +491,9 @@ dialog.auth::backdrop{background:rgba(10,12,20,.45)}
 .consent small{color:var(--muted)}
 .auth .btn.dark{padding:12px;font-size:calc(15px * var(--fs))}
 .me{display:flex;flex-direction:column;gap:6px;font-size:calc(14px * var(--fs))}
-.me div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.me div{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.me div b{margin-left:auto;text-align:right} /* 값은 늘 오른쪽, 바꾸기 버튼은 그 옆 */
+.me div .linkbtn{flex:none}
 .me span{color:var(--muted)}
 
 /* 상세 통계 */
@@ -4468,12 +4470,18 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     //      메일 코드로 이메일을 붙여 두면 그 뒤로는 같은 이메일 로그인이 한 계정으로 합쳐져요.
     api.afterSignup=function(){
       if(!api.token||api.sessEmail||api.mailAsked) return;
+      // 한 번 더: 카카오가 나중에 이메일을 넘겨줬거나 다른 기기에서 연결했으면 묻지 않는다
+      api.mailAsked=true;
+      api.sb.auth.getUser().then(function(r){ var em=r&&r.data&&r.data.user&&r.data.user.email; if(em){ api.sessEmail=em; return; } api.mailAsked=false; askMail(); }).catch(function(){});
+    };
+    function askMail(){
+      if(!api.token||api.sessEmail||api.mailAsked) return;
       var tries=0;
       (function wait(){ // 다른 창(관심사 고르기 등)이 닫힌 뒤에 띄운다
         if(document.getElementById('auth').open){ if(++tries<240) setTimeout(wait,1000); return; }
         api.mailAsked=true; api.linkEmail();
       })();
-    };
+    }
     api.linkEmail=function(){
       var authBody=document.getElementById('authBody');
       authBody.innerHTML='<h2 id="authTitle">이메일을 연결해 주세요</h2><p>카카오에서 이메일을 받지 못했어요. 이메일을 연결해 두면 나중에 네이버·구글로 로그인해도 <b>같은 계정</b>으로 들어와요.</p>'+
@@ -4522,7 +4530,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
           var pro=user&&user.pro;
           user={via:via,sid:api.uid,email:j.email,gender:pf.gender,birth:pf.birth_year,region:pf.region,edu:pf.edu||'',stat:pf.stat_consent,notify:pf.notify_results,admin:pf.is_admin,nick:pf.nickname||'',rankPublic:!!pf.rank_public,pro:!!pro};
           saveUser(); authUI(); if(started) reRenderKeep();
-          api.sessEmail=session.user.email||'';
+          api.sessEmail=session.user.email||j.email||'';
           if(!pf.nickname) setTimeout(function(){ if(window.nyShowNick) nyShowNick(true); },300);
           else api.afterSignup();
         }else{
