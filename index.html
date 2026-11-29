@@ -2237,8 +2237,8 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     {id:'v100',ic:'trophy',t:'투표 100번',d:'100번 투표했어요',ok:function(){return G.votes>=100}},
     {id:'v500',ic:'crown',t:'투표 500번',d:'500번 투표했어요',ok:function(){return G.votes>=500}},
     {id:'minor10',ic:'sparkles',t:'개성파',d:'소수파 선택 10번',ok:function(){return G.minor>=10}},
-    {id:'hit10',ic:'target',t:'족집게',d:'예측 10번 연속 적중',ok:function(){return G.bestRun>=10}},
-    {id:'hit50',ic:'target',t:'민심 읽는 사람',d:'예측 50번 적중',ok:function(){return G.hits>=50}},
+    {id:'minor50',ic:'target',t:'마이웨이',d:'소수파 선택 50번',ok:function(){return G.minor>=50}},
+    {id:'v1000',ic:'trophy',t:'투표 1000번',d:'1000번 투표했어요',ok:function(){return G.votes>=1000}},
     {id:'day3',ic:'flame',t:'3일 연속',d:'3일 연속 투표',ok:function(){return G.streak>=3}},
     {id:'day7',ic:'flame',t:'7일 연속',d:'7일 연속 투표',ok:function(){return G.streak>=7}},
     {id:'combo10',ic:'zap',t:'피버 타임',d:'콤보 10번 달성',ok:function(){return G.maxCombo>=10}}
@@ -3069,9 +3069,9 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
   function gameBox(){
     var l=lvOf(G.xp);
     function tg(k,on,t){ return '<div><span>'+t+'</span><button type="button" class="tg" role="switch" aria-checked="'+on+'" aria-label="'+t+'" data-me="tg-'+k+'"></button></div>'; }
-    return '<h3 class="gm-h" style="margin:14px 0 4px;font-size:calc(14px * var(--fs))">나의 투표 기록</h3><div class="gm-stats"><div data-me="lvshow" style="cursor:pointer"><b>Lv.'+l+'</b><span>'+esc(rankOf(l).t)+'</span></div><div><b>'+G.votes+'</b><span>투표</span></div><div><b>'+(G.streak||0)+'일</b><span>연속</span></div><div><b>'+G.hits+'</b><span>예측 적중</span></div></div>'+
+    return '<h3 class="gm-h" style="margin:14px 0 4px;font-size:calc(14px * var(--fs))">나의 투표 기록</h3><div class="gm-stats"><div data-me="lvshow" style="cursor:pointer"><b>Lv.'+l+'</b><span>'+esc(rankOf(l).t)+'</span></div><div><b>'+G.votes+'</b><span>투표</span></div><div><b>'+(G.streak||0)+'일</b><span>연속</span></div><div><b>'+G.minor+'</b><span>소수파</span></div></div>'+
       '<div class="badges">'+BADGES.map(function(b){ var on=G.badges.indexOf(b.id)>=0; return '<div class="'+(on?'on':'')+'" title="'+esc(b.d)+'"><i>'+ic(b.ic)+'</i>'+esc(b.t)+'</div>'; }).join('')+'</div>'+
-      '<div class="me">'+tg('snd',soundOn,'효과음')+tg('vibe',vibeOn,'진동 (안드로이드)')+tg('pred',predOn,'결과 맞히기 게임')+'</div>';
+      '<div class="me">'+tg('snd',soundOn,'효과음')+tg('vibe',vibeOn,'진동 (안드로이드)')+'</div>';
   }
   function val(id){return document.getElementById(id).value}
   function chk(id){return document.getElementById(id).checked}
@@ -3084,7 +3084,6 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     if(me.dataset.me==='lvshow') return showChar(lvOf(G.xp),true);
     if(me.dataset.me==='tg-snd'){ soundOn=!soundOn; try{localStorage.setItem(SKEY,soundOn?'on':'off')}catch(err){} sndUI(); if(soundOn) SFX.tick(); return showMe(); }
     if(me.dataset.me==='tg-vibe'){ vibeOn=!vibeOn; try{localStorage.setItem(VKEY,vibeOn?'on':'off')}catch(err){} buzz(30); return showMe(); }
-    if(me.dataset.me==='tg-pred'){ predOn=!predOn; try{localStorage.setItem(PKEY,predOn?'on':'off')}catch(err){} return showMe(); }
     if(me.dataset.me==='mail') return NY.linkEmail();
     if(me.dataset.me==='withdraw'){
       if(!confirm('탈퇴하면 프로필·한줄평·내가 만든 투표가 삭제되고 되돌릴 수 없어요. 탈퇴할까요?')) return;
@@ -3904,7 +3903,6 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     voteBurst(bx,by,bc,cb); feel(bx,by,bc,cb);
     SFX.vote(cb);
     var i=+b.dataset.i; p.v[i]++; voted[p.id]=i; cCompose[p.id]=true;
-    var ask=predOn&&p.type==='vs'&&voters(p)>=10; if(ask) GST[p.id]={pred:1};
     save();
     var html=card(p), tmp=document.createElement('div'); tmp.innerHTML=html;
     var fresh=tmp.firstChild;
@@ -3912,7 +3910,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     zeroRes(fresh);
     art.replaceWith(fresh);
     gVote(cb);
-    if(!ask) showRes(fresh,p,i);
+    showRes(fresh,p,i);
     showNext(fresh);
     renderRank();
     setTimeout(resize,750);
