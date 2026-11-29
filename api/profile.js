@@ -22,7 +22,7 @@ export default handler(async (req, res) => {
   }
   if (req.method === 'GET') {
     const r = await db(`ny_profiles?select=${COLS}&id=eq.${user.id}`);
-    const votes = await db(`ny_votes?select=poll_id,choice,created_at&user_id=eq.${user.id}&order=created_at.desc&limit=1000`);
+    const votes = await db(`ny_votes?select=poll_id,choice,created_at&user_id=eq.${user.id}&order=created_at.desc&limit=5000`);
     return send(res, 200, { email: user.email, provider: user.app_metadata?.provider || 'email', profile: r[0] || null, votes });
   }
   if (req.method === 'DELETE') {

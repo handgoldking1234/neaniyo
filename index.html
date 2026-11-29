@@ -2578,10 +2578,38 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
   }
   // 예약 공개: 공개 시각(at)이 지나지 않은 투표는 대기열에 두었다가 정각에 공개
   var queue=[];
+  // ---- 겹치는 질문 찾기: 띄어쓰기·문장부호를 뺀 글자 2개씩 묶음이 82% 이상 같으면 같은 질문으로 본다
+  var dupAlias={}; window.nyDupAlias=dupAlias;
+  function qKey(q){ return String(q||'').toLowerCase().replace(/[\s.,!?·…'"“”‘’()\[\]~\-_:;/]/g,''); }
+  function bigr(k){ var m={}; for(var i=0;i<k.length-1;i++){ var g=k.substr(i,2); m[g]=(m[g]||0)+1; } return m; }
+  function simQ(a,b){ if(a===b) return 1; var A=bigr(a), B=bigr(b), n=0, ta=0, tb=0, g; for(g in A){ ta+=A[g]; if(B[g]) n+=Math.min(A[g],B[g]); } for(g in B) tb+=B[g]; return ta+tb?2*n/(ta+tb):0; }
+  function twinPoll(x){
+    if(!/^f\d{10}$|^d\d{6}-\d+$/.test(String(x.id))) return null; // 피드·뉴스 글끼리만 (회원이 만든 글은 건드리지 않음)
+    var k=x._qk||(x._qk=qKey(x.q)), t=Date.parse(x.at)||0, list=polls.concat(queue);
+    for(var i=0;i<list.length;i++){
+      var p=list[i]; if(p.id===x.id||!/^f\d{10}$|^d\d{6}-\d+$/.test(String(p.id))) continue;
+      if(Math.abs((Date.parse(p.at)||0)-t)>14*864e5) continue;
+      var pk=p._qk||(p._qk=qKey(p.q));
+      if(pk===k||(Math.abs(pk.length-k.length)<=4&&simQ(pk,k)>=0.82)) return p;
+    }
+    return null;
+  }
   function addDaily(x){
     if(!x||!x.id||!x.q||!Array.isArray(x.o)||x.o.length<2) return;
     normCat(x);
     if(polls.some(function(p){return p.id===x.id})||queue.some(function(p){return p.id===x.id})) return;
+    // 같은 질문이 자동 피드에 또 올라온 경우(문구만 살짝 다른 것 포함): 먼저 올라온 하나만 보여 준다.
+    // 사용자가 숨긴 쪽에 투표했으면 남긴 쪽도 투표한 것으로 보여 준다 (다시 투표하게 되는 문제 방지)
+    var twin=twinPoll(x);
+    if(twin){
+      var keepX=(Date.parse(x.at)||0)<(Date.parse(twin.at)||0);
+      var keep=keepX?x:twin, drop=keepX?twin:x;
+      if(voted[drop.id]!=null&&voted[keep.id]==null) voted[keep.id]=voted[drop.id];
+      dupAlias[drop.id]=keep.id;
+      if(drop.news){ keep.news=true; if(!keep.desc&&drop.desc){ keep.desc=drop.desc; keep.src=drop.src; } }
+      if(!keepX) return;
+      var li=polls.indexOf(twin); if(li>=0) polls.splice(li,1); var qi=queue.indexOf(twin); if(qi>=0) queue.splice(qi,1);
+    }
     var at=Date.parse(x.at);
     if(!isNaN(at)&&at>Date.now()){ x._at=at; queue.push(x); queue.sort(function(a,b){return a._at-b._at}); return; }
     x.t=isNaN(at)?0:Math.max(0,(Date.now()-at)/36e5);
@@ -4523,7 +4551,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
       if(user&&user.sid===api.uid) authUI();
       api.loadFollow();
       call('profile').then(function(j){
-        (j.votes||[]).forEach(function(v){ if(!vlog[v.poll_id]&&v.created_at){ vlog[v.poll_id]={t:Date.parse(v.created_at)}; } if(voted[v.poll_id]===undefined){ var p=polls.find(function(x){return x.id===v.poll_id}); voted[v.poll_id]=p&&p.type!=='relay'&&!p.multiSel?v.choice[0]:v.choice; } sent[v.poll_id]=1; });
+        (j.votes||[]).forEach(function(v){ if(!vlog[v.poll_id]&&v.created_at){ vlog[v.poll_id]={t:Date.parse(v.created_at)}; } if(voted[v.poll_id]===undefined){ var p=polls.find(function(x){return x.id===v.poll_id}); voted[v.poll_id]=p&&p.type!=='relay'&&!p.multiSel?v.choice[0]:v.choice; } sent[v.poll_id]=1; var al=window.nyDupAlias&&nyDupAlias[v.poll_id]; if(al&&voted[al]==null) voted[al]=voted[v.poll_id]; });
         saveSent(); try{localStorage.setItem(KEY,JSON.stringify(voted))}catch(e){}
         var via=viaOf(session), pf=j.profile;
         if(pf){
