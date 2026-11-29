@@ -752,6 +752,43 @@ body.fever .poll{box-shadow:0 0 0 2px var(--a),0 0 22px rgba(232,51,109,.25);tra
 @keyframes lvout{to{transform:translate(-50%,-60%) scale(.9);opacity:0}}
 .split{position:relative}
 .split.veil .bar,.split.veil .mypick,.split.veil .labels{visibility:hidden}
+.lvchar{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(10,12,20,.45);animation:lcfade .25s ease}
+.lvchar.out{animation:lcfade .28s ease reverse forwards}
+@keyframes lcfade{from{opacity:0}}
+.lc-card{position:relative;overflow:hidden;width:min(320px,100%);padding:20px 20px 18px;border-radius:26px;background:var(--surface);color:var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:lcpop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes lcpop{0%{transform:scale(.5) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+.lc-lv{font-weight:900;letter-spacing:.04em;color:var(--a);font-size:calc(12.5px * var(--fs))}
+.lc-say{position:relative;margin:10px 0 2px;padding:10px 14px;border-radius:16px;background:var(--bg);font-weight:800;font-size:calc(15px * var(--fs));line-height:1.4;animation:lcsay .5s .35s cubic-bezier(.2,1.5,.4,1) both}
+.lc-say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--bg)}
+@keyframes lcsay{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.lc-card .chr{width:170px;height:180px;margin-top:4px;overflow:visible;animation:lcdrop .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes lcdrop{0%{transform:translateY(-120px) scale(.6);opacity:0}55%{transform:translateY(6px) scaleY(.88) scaleX(1.08);opacity:1}100%{transform:none}}
+.chr .bodyg{transform-box:fill-box;transform-origin:50% 100%;animation:chdance .45s ease-in-out .7s infinite alternate}
+@keyframes chdance{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-5px)}}
+.chr .armr{transform-box:fill-box;transform-origin:20% 100%;animation:chthumb .22s ease-in-out infinite alternate}
+@keyframes chthumb{from{transform:rotate(-10deg)}to{transform:rotate(12deg) translateY(-3px)}}
+.chr .arml{transform-box:fill-box;transform-origin:50% 5%;animation:chwave .45s ease-in-out infinite alternate}
+@keyframes chwave{from{transform:rotate(25deg)}to{transform:rotate(-35deg)}}
+.chr .ll{animation:chleg .45s ease-in-out .7s infinite alternate}
+.chr .lr{animation:chleg .45s ease-in-out .7s infinite alternate-reverse}
+@keyframes chleg{to{transform:translateY(-6px)}}
+.chr .eye{transform-box:fill-box;transform-origin:center;animation:chblink 3s infinite}
+@keyframes chblink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+.lc-t{margin-top:2px;font-size:calc(28px * var(--fs));font-weight:900;background:linear-gradient(90deg,var(--a),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lc-next{margin:6px 0 12px;font-size:calc(13.5px * var(--fs));color:var(--ink)}
+.lc-next span{display:block;color:var(--muted);font-size:calc(12px * var(--fs));margin-top:2px}
+.lc-ok{min-width:140px}
+.lc-conf{position:absolute;inset:0;pointer-events:none}
+.lc-conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:lcconf 1.8s ease-in forwards}
+@keyframes lcconf{to{transform:translateY(480px) rotate(var(--r));opacity:.2}}
+.lvmini{display:none;position:relative;width:46px;height:46px;border-radius:50%;border:0;padding:0;cursor:pointer;background:conic-gradient(var(--a) var(--p),var(--line) 0);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.lvmini.on{display:grid;place-items:center}
+.lvmini b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--ink);font-size:calc(10.5px * var(--fs));line-height:1.05;font-weight:900}
+.lvmini b small{display:block;font-size:calc(8.5px * var(--fs));color:var(--muted);font-weight:700;max-width:36px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lvmini.gain{animation:lvgain .5s ease}
+.lvbar .lvt{font-weight:800;color:var(--ink)}
+.lvbar .lv{cursor:pointer;border:0;font:inherit;font-weight:700}
+@media (prefers-reduced-motion:reduce){.lc-card,.lc-card .chr,.chr .bodyg,.chr .armr,.chr .arml,.chr .ll,.chr .lr,.chr .eye,.lc-say,.lc-conf{animation:none}}
 .pred{position:absolute;inset:-4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px 0;animation:lvin2 .3s ease}
 .split.veil{min-height:118px}
 @keyframes lvin2{from{opacity:0;transform:translateY(6px)}}
@@ -1692,6 +1729,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
 </nav>
 <button class="mk-tip" id="mkTip" type="button" hidden></button>
 <div class="fabs" id="fabs">
+  <button class="lvmini" id="lvMini" type="button" aria-label="내 레벨"></button>
   <button class="snd fab-snd" id="sndBtn" type="button" aria-label="효과음 끄기" aria-pressed="true"></button>
   <button class="fab fab-top" id="fabTop" type="button" aria-label="맨 위로" title="맨 위로" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
   <a class="fab fab-new" id="fabNew" href="./#create" data-v="create" aria-label="투표 만들기" title="투표 만들기"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></a>
@@ -2212,6 +2250,69 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     G.votes++; G.today++; if(cb>G.maxCombo) G.maxCombo=cb;
     gAdd(10+Math.min(cb-1,10)*2);
   }
+  // ── 레벨 캐릭터: 직급·동네 출세 사다리 ──
+  var RANKS=[
+    {t:'투표 새내기',say:'반가워요! 오늘부터 투표 시작!',o:'#5B8DEF',acc:'cap'},
+    {t:'인턴',say:'인턴 첫 출근! 투표는 제가 제일 열심히 하겠습니다!',o:'#7C8DA6',acc:'lanyard'},
+    {t:'사원',say:'정식 사원 됐습니다! 월급날까지 달립니다!',o:'#3E4C6B',acc:'tie',tie:'#2F5BEA'},
+    {t:'대리',say:'대리 달았습니다! 야근은… 조금만 할게요',o:'#3E4C6B',acc:'tie',tie:'#E8336D'},
+    {t:'과장',say:'과장 승진! 회의는 짧게, 투표는 많이!',o:'#2B3245',acc:'tie',tie:'#1F9D6B'},
+    {t:'차장',say:'차장 됐습니다! 부장님 자리, 보고 있습니다',o:'#2B3245',acc:'glasses',tie:'#8B5CF6'},
+    {t:'김부장',say:'오늘 김부장이 쏩니다!',o:'#22283A',acc:'boss',tie:'#E59A17'},
+    {t:'상무',say:'상무 됐습니다! 골프는 못 쳐도 투표는 칩니다',o:'#1D2233',acc:'boss',tie:'#B7791F'},
+    {t:'사장',say:'사장 됐습니다! 전 직원 투표 휴가!',o:'#141826',acc:'ceo',tie:'#B7791F'},
+    {t:'반장',say:'은퇴하고 우리 반 반장 됐습니다! 동네 일 맡겨 주세요',o:'#E59A17',acc:'arm'},
+    {t:'통장',say:'통장 됐습니다! 우리 통 소식은 제가 제일 빨라요',o:'#2F5BEA',acc:'sash'},
+    {t:'동장',say:'드디어 동장이 됐습니다. 열심히 하겠습니다!',o:'#2B3245',acc:'sash'},
+    {t:'구의원',say:'구의원 됐습니다! 민심, 제가 다 듣겠습니다',o:'#22283A',acc:'sash2'},
+    {t:'시의원',say:'시의원 됐습니다! 약속 꼭 지키겠습니다',o:'#1D2233',acc:'sash2'},
+    {t:'구청장',say:'구청장 됐습니다! 막히는 길부터 뚫겠습니다',o:'#1D2233',acc:'gold'},
+    {t:'시장',say:'시장 됐습니다! 시민 여러분 감사합니다!',o:'#141826',acc:'gold'},
+    {t:'투표왕',say:'전설의 투표왕 등극! 민심이 곧 저입니다',o:'#B42318',acc:'king'}
+  ];
+  function rankOf(l){ var r=RANKS[Math.min(l,RANKS.length)-1]; if(l>RANKS.length){ r=Object.assign({},r,{t:'투표왕 ★'+(l-RANKS.length+1),say:'투표왕 ★'+(l-RANKS.length+1)+'! 아직 배고픕니다!'}); } return r; }
+  function josa(w,a,b){ var c=w.charCodeAt(w.length-1); return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b); }
+  function charSvg(l){
+    var r=rankOf(l), o=r.o, sk='#FFD7B5', hr=l>=8&&l<=9?'#9AA0AA':'#2B2F3A', a=r.acc, x='';
+    var tie=r.tie?'<path d="M80 92l-5 6 5 24 5-24z" fill="'+r.tie+'"/><path d="M76 89h8l-2 4h-4z" fill="'+r.tie+'"/>':'';
+    var shirt=(a==='cap'||a==='arm')?'':'<path d="M67 86l13 20 13-20z" fill="#fff"/>'+tie;
+    if(a==='king') x+='<path d="M50 92 Q40 140 36 152 L124 152 Q120 140 110 92z" fill="#E8336D" class="cape"/>';
+    var body='<rect x="48" y="84" width="64" height="54" rx="22" fill="'+o+'"/>'+shirt;
+    if(a==='lanyard') body+='<path d="M70 86 L80 108 L90 86" stroke="#E8336D" stroke-width="3" fill="none"/><rect x="73" y="106" width="14" height="18" rx="2" fill="#fff" stroke="#cfd4dc"/><rect x="76" y="110" width="8" height="3" fill="#2F5BEA"/>';
+    if(a==='ceo'||a==='boss') body+='<circle cx="98" cy="98" r="3" fill="#E5B64A"/>';
+    if(/sash|gold|king/.test(a)){ var sc=a==='gold'||a==='king'?'#E5B64A':'#fff', st=a==='gold'||a==='king'?'#B7791F':'#E8336D';
+      body+='<path d="M54 90 L64 85 L108 128 L98 134z" fill="'+sc+'" stroke="'+st+'" stroke-width="1.5"/><text x="81" y="112" transform="rotate(44 81 110)" text-anchor="middle" font-size="'+(r.t.length>3?7:8.5)+'" font-weight="800" fill="'+st+'">'+esc(r.t)+'</text>';
+      if(a!=='sash') body+='<circle cx="62" cy="100" r="6" fill="#E8336D"/><circle cx="62" cy="100" r="2.6" fill="#fff"/>'; }
+    var arml='<g class="arml"><rect x="30" y="88" width="15" height="40" rx="7.5" fill="'+o+'"/>'+(a==='arm'?'<rect x="30" y="98" width="15" height="9" fill="#FFD23F"/><text x="37.5" y="105" text-anchor="middle" font-size="6" font-weight="800" fill="#B42318">반장</text>':'')+'<circle cx="37.5" cy="130" r="7.5" fill="'+sk+'"/></g>';
+    var armr='<g class="armr"><rect x="113" y="58" width="15" height="40" rx="7.5" fill="'+o+'" transform="rotate(14 120 96)"/><circle cx="125" cy="53" r="9.5" fill="'+sk+'"/><rect x="121" y="34" width="8" height="16" rx="4" fill="'+sk+'"/></g>';
+    var face='<circle cx="80" cy="58" r="30" fill="'+sk+'"/>';
+    face+=(a==='ceo'?'<path d="M52 52 Q54 36 64 32 Q60 44 58 54z M108 52 Q106 36 96 32 Q100 44 102 54z" fill="'+hr+'"/>':'<path d="M50 58 Q50 26 80 26 Q110 26 110 58 Q104 40 80 41 Q58 40 50 58z" fill="'+hr+'"/>');
+    face+='<ellipse cx="70" cy="60" rx="3.6" ry="4.6" fill="#2B2F3A" class="eye"/><ellipse cx="90" cy="60" rx="3.6" ry="4.6" fill="#2B2F3A" class="eye"/><circle cx="62" cy="70" r="5" fill="#FF9AA8" opacity=".55"/><circle cx="98" cy="70" r="5" fill="#FF9AA8" opacity=".55"/>';
+    face+='<path d="M71 72 Q80 84 89 72z" fill="#B42318"/><path d="M75 77 Q80 81 85 77 Q80 75 75 77z" fill="#FF7A8A"/>';
+    if(a==='glasses'||a==='boss'||a==='ceo') face+='<g fill="none" stroke="#2B2F3A" stroke-width="2"><circle cx="70" cy="60" r="7.5"/><circle cx="90" cy="60" r="7.5"/><path d="M77.5 60h5"/></g>';
+    if(a==='boss'||a==='ceo') face+='<path d="M70 70 Q80 64 90 70 Q80 73 70 70z" fill="'+hr+'"/>';
+    if(a==='cap') face+='<path d="M52 46 Q54 24 80 24 Q106 24 108 46z" fill="#E8336D"/><path d="M100 44 Q118 44 122 50 L104 50z" fill="#C21F55"/><circle cx="80" cy="25" r="3" fill="#C21F55"/>';
+    if(a==='ceo'||a==='king') face+='<path d="M62 32 L66 14 L74 24 L80 9 L86 24 L94 14 L98 32z" fill="#F5C542" stroke="#B7791F" stroke-width="1.5"/>';
+    return '<svg class="chr" viewBox="0 0 160 170" aria-hidden="true"><ellipse cx="80" cy="162" rx="36" ry="6" fill="rgba(0,0,0,.13)" class="shadow"/>'+
+      '<g class="legs"><g class="ll"><rect x="62" y="128" width="14" height="30" rx="6" fill="#2B2F3A"/><ellipse cx="67" cy="159" rx="10" ry="5" fill="#111"/></g><g class="lr"><rect x="84" y="128" width="14" height="30" rx="6" fill="#2B2F3A"/><ellipse cx="93" cy="159" rx="10" ry="5" fill="#111"/></g></g>'+
+      '<g class="bodyg">'+x+arml+body+armr+'<g class="head">'+face+'</g></g></svg>';
+  }
+  function showChar(l,replay,done){
+    var r=rankOf(l), nx=rankOf(l+1), cols=['#E8336D','#2F5BEA','#F5C542','#1F9D6B','#8B5CF6','#14A3A0'], conf='';
+    for(var k=0;k<22;k++) conf+='<i style="left:'+Math.round(Math.random()*100)+'%;background:'+cols[k%cols.length]+';animation-delay:'+(Math.random()*0.6).toFixed(2)+'s;--r:'+Math.round(Math.random()*720-360)+'deg"></i>';
+    var el=document.createElement('div'); el.className='lvchar'; el.setAttribute('role','dialog'); el.setAttribute('aria-label',r.t+' 레벨 업');
+    el.innerHTML='<div class="lc-card"><div class="lc-conf" aria-hidden="true">'+conf+'</div>'+
+      '<small class="lc-lv">'+(replay?'지금 내 직급':'레벨 업!')+' · Lv.'+l+'</small>'+
+      '<div class="lc-say">'+esc(r.say)+'</div>'+charSvg(l)+
+      '<b class="lc-t">'+esc(r.t)+'</b>'+
+      '<p class="lc-next">'+'다음에는 <b>'+esc(josa(nx.t,'이','가'))+'</b> 되겠습니다!'+' <span>(Lv.'+(l+1)+'까지 '+Math.max(0,lvXp(l+1)-G.xp)+' XP)</span></p>'+
+      '<button type="button" class="btn dark lc-ok">'+(replay?'닫기':'좋아요!')+'</button></div>';
+    document.body.appendChild(el);
+    if(!replay){ try{ SFX.lvup(); }catch(e){} buzz([40,60,40,60,120]); }
+    var gone=false; function off(){ if(gone) return; gone=true; el.classList.add('out'); setTimeout(function(){ el.remove(); if(done) done(); },280); }
+    el.addEventListener('click',function(e){ if(e.target===el||e.target.closest('.lc-ok')) off(); });
+    if(!replay) setTimeout(off,7000);
+  }
   var popQ=[], popBusy=false;
   function gAdd(n){
     var before=lvOf(G.xp); G.xp+=n; var after=lvOf(G.xp);
@@ -2221,6 +2322,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
   }
   function nextPop(){
     var it=popQ.shift(); if(!it){ popBusy=false; return; } popBusy=true;
+    if(it.lv) return showChar(it.lv,false,nextPop);
     var el=document.createElement('div'); el.className='lvpop'+(it.lv?' up':''); el.setAttribute('role','status');
     el.innerHTML=it.lv?'<span class="lp-ic">'+ic('trophy')+'</span><b>레벨 업!</b><span>Lv.'+it.lv+' 달성!</span>'
       :'<span class="lp-ic">'+ic(it.b.ic)+'</span><small>업적 달성</small><b>'+esc(it.b.t)+'</b><span>'+esc(it.b.d)+'</span>';
@@ -2234,10 +2336,19 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     if(!G.votes){ lvBar.hidden=true; return; }
     var l=lvOf(G.xp), a=lvXp(l), b=lvXp(l+1), w=Math.round((G.xp-a)/(b-a)*100), td=G.day===dayKey()?G.today:0;
     lvBar.hidden=false;
-    lvBar.innerHTML='<b class="lv">Lv.'+l+'</b><span class="xpb" aria-label="다음 레벨까지 '+(b-G.xp)+' 경험치"><i style="width:'+w+'%"></i></span><span class="xpn">'+(G.xp-a)+' / '+(b-a)+'</span>'+
+    lvBar.innerHTML='<button type="button" class="lv" data-lvshow aria-label="내 직급 캐릭터 보기">Lv.'+l+'</button><span class="lvt">'+esc(rankOf(l).t)+'</span><span class="xpb" aria-label="다음 레벨까지 '+(b-G.xp)+' 경험치"><i style="width:'+w+'%"></i></span><span class="xpn">'+(G.xp-a)+' / '+(b-a)+'</span>'+
       '<span class="lvs">'+ic('check')+'오늘 '+td+'표</span>'+(G.streak>1&&G.day===dayKey()?'<span class="lvs fire">'+ic('flame')+G.streak+'일 연속</span>':'');
     if(pulse&&!noMotion()){ lvBar.classList.remove('gain'); void lvBar.offsetWidth; lvBar.classList.add('gain'); }
+    var mi=document.getElementById('lvMini');
+    if(mi){ mi.style.setProperty('--p',w+'%'); mi.innerHTML='<b>Lv.'+l+'<small>'+esc(rankOf(l).t)+'</small></b>'; mi.setAttribute('aria-label','Lv.'+l+' '+rankOf(l).t+' · 캐릭터 보기'); miniUI();
+      if(pulse&&!noMotion()){ mi.classList.remove('gain'); void mi.offsetWidth; mi.classList.add('gain'); } }
+    if(!lvBar.dataset.ob){ lvBar.dataset.ob=1;
+      lvBar.addEventListener('click',function(e){ if(e.target.closest('[data-lvshow]')) showChar(lvOf(G.xp),true); });
+      if(mi) mi.onclick=function(){ showChar(lvOf(G.xp),true); };
+      if('IntersectionObserver' in window) new IntersectionObserver(function(en){ lvSeen=en[0].isIntersecting; miniUI(); }).observe(lvBar); }
   }
+  var lvSeen=true;
+  function miniUI(){ var mi=document.getElementById('lvMini'); if(!mi) return; var vv=document.getElementById('v-vote'); mi.classList.toggle('on',G.votes>0&&!lvSeen&&!(vv&&vv.hidden)); }
   var feverT=0, shakeT=0;
   function feel(x,y,color,cb){
     buzz(cb>=10?[30,40,30,40,60]:cb>=5?[22,30,22]:18);
@@ -2958,7 +3069,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
   function gameBox(){
     var l=lvOf(G.xp);
     function tg(k,on,t){ return '<div><span>'+t+'</span><button type="button" class="tg" role="switch" aria-checked="'+on+'" aria-label="'+t+'" data-me="tg-'+k+'"></button></div>'; }
-    return '<h3 class="gm-h" style="margin:14px 0 4px;font-size:calc(14px * var(--fs))">나의 투표 기록</h3><div class="gm-stats"><div><b>Lv.'+l+'</b><span>'+G.xp+' XP</span></div><div><b>'+G.votes+'</b><span>투표</span></div><div><b>'+(G.streak||0)+'일</b><span>연속</span></div><div><b>'+G.hits+'</b><span>예측 적중</span></div></div>'+
+    return '<h3 class="gm-h" style="margin:14px 0 4px;font-size:calc(14px * var(--fs))">나의 투표 기록</h3><div class="gm-stats"><div data-me="lvshow" style="cursor:pointer"><b>Lv.'+l+'</b><span>'+esc(rankOf(l).t)+'</span></div><div><b>'+G.votes+'</b><span>투표</span></div><div><b>'+(G.streak||0)+'일</b><span>연속</span></div><div><b>'+G.hits+'</b><span>예측 적중</span></div></div>'+
       '<div class="badges">'+BADGES.map(function(b){ var on=G.badges.indexOf(b.id)>=0; return '<div class="'+(on?'on':'')+'" title="'+esc(b.d)+'"><i>'+ic(b.ic)+'</i>'+esc(b.t)+'</div>'; }).join('')+'</div>'+
       '<div class="me">'+tg('snd',soundOn,'효과음')+tg('vibe',vibeOn,'진동 (안드로이드)')+tg('pred',predOn,'결과 맞히기 게임')+'</div>';
   }
@@ -2970,6 +3081,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     var sso=t.closest('[data-sso]'); if(sso){ auth.dataset.via=sso.dataset.sso; return showProfile(); }
     var me=t.closest('[data-me]'); if(!me) return;
     if(me.dataset.me==='int') return showIntDialog('dlg');
+    if(me.dataset.me==='lvshow') return showChar(lvOf(G.xp),true);
     if(me.dataset.me==='tg-snd'){ soundOn=!soundOn; try{localStorage.setItem(SKEY,soundOn?'on':'off')}catch(err){} sndUI(); if(soundOn) SFX.tick(); return showMe(); }
     if(me.dataset.me==='tg-vibe'){ vibeOn=!vibeOn; try{localStorage.setItem(VKEY,vibeOn?'on':'off')}catch(err){} buzz(30); return showMe(); }
     if(me.dataset.me==='tg-pred'){ predOn=!predOn; try{localStorage.setItem(PKEY,predOn?'on':'off')}catch(err){} return showMe(); }
@@ -4573,7 +4685,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     var h=(location.hash||'').slice(1);
     if(embedded) h='vote';
     if(views.indexOf(h)<0) h='vote';
-    views.forEach(function(v){document.getElementById('v-'+v).hidden=v!==h; document.body.classList.toggle('v-'+v,v===h)});
+    views.forEach(function(v){document.getElementById('v-'+v).hidden=v!==h; document.body.classList.toggle('v-'+v,v===h)}); try{ miniUI(); }catch(e){}
     document.body.classList.remove('hd-hide');
     document.querySelectorAll('.tabs a, .cta, .fab-new, .btabs a, .dr-nav a').forEach(function(a){ if(a.dataset.v===h) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     render(); if(h==='mine') renderMine();
