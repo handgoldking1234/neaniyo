@@ -110,6 +110,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side.a{background:var(--a-soft);color:var(--a)}
 .side.b{background:var(--b-soft);color:var(--b)}
 .side.a{padding-right:24px}.side.b{padding-left:24px}
+/* 다크 모드: 양자택일 버튼 배경을 진하게 */
+:root[data-theme="dark"] .side.a{background:#C2295A;color:#fff}
+:root[data-theme="dark"] .side.b{background:#3A55D0;color:#fff}
+:root[data-theme="dark"] .side.a:hover{background:#D4306A}
+:root[data-theme="dark"] .side.b:hover{background:#4562E0}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .side.a{background:#C2295A;color:#fff}
+  :root:not([data-theme="light"]) .side.b{background:#3A55D0;color:#fff}
+  :root:not([data-theme="light"]) .side.a:hover{background:#D4306A}
+  :root:not([data-theme="light"]) .side.b:hover{background:#4562E0}
+}
 .vsmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--display);font-weight:800;color:var(--ink);font-size:calc(13px * var(--fs));box-shadow:0 0 0 3px var(--surface),0 1px 4px rgba(0,0,0,.12);pointer-events:none}
 .split{display:flex;flex-direction:column;gap:12px}
 .bar{display:flex;height:44px;border-radius:10px;overflow:hidden;font-weight:700;font-variant-numeric:tabular-nums}
