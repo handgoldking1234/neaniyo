@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="themeColor" content="#F3F4F8">
+<script>try{if(!/[?&]theme=/.test(location.search)){var t=localStorage.getItem('ny-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}}catch(e){}</script>
 <title>네아니요 - 실시간 투표·밸런스게임</title>
 <meta name="description" content="지금 뜨는 연예·사회·경제 이슈, 당신은 어느 쪽? 실시간 찬반 투표, 밸런스게임, 오늘의 뉴스 투표를 한 번에 투표하고 결과를 바로 확인해보세요.">
 <meta name="keywords" content="투표, 찬반투표, 밸런스게임, 뉴스 투표, 설문, 여론, 네아니요">
@@ -374,6 +376,14 @@ body.v-create .fab-new,body.embedded .fabs,body.shared .fab-new{display:none}
 .dr-cgrid button:hover{background:var(--bg)}
 .dr-cgrid button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:700}
 .dr-set{display:flex;align-items:center;justify-content:space-between;padding:14px 6px;font-size:calc(15px * var(--fs))}
+.th-btn{flex:none;width:36px;height:36px;border:0;background:none;color:var(--ink);border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+.th-btn:hover{background:var(--line)}
+.th-btn .th-sun{display:none}
+html.is-dark .th-btn .th-sun{display:block}html.is-dark .th-btn .th-moon{display:none}
+@media (max-width:720px){.th-btn{display:none}}
+.thseg{display:inline-flex;padding:3px;border-radius:999px;background:var(--line);gap:2px}
+.thseg button{border:0;background:none;color:var(--muted);font:inherit;font-size:calc(13px * var(--fs));font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.thseg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .dr-set small{color:var(--muted);font-size:calc(12px * var(--fs));margin-left:4px}
 .sw{width:46px;height:28px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;padding:0;flex:none;transition:background .15s}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
@@ -1536,6 +1546,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
       <button class="sb-clear" id="srchClear" type="button" aria-label="검색어 지우기" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </form>
     <button class="srch-btn" id="srchBtn" type="button" aria-label="검색" aria-expanded="false" aria-controls="srchBar"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+    <button class="th-btn" id="thBtn" type="button" aria-label="다크 모드로 바꾸기" title="화면 테마"><svg class="i th-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i th-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
     <div class="acct" id="acct">
       <button class="login" id="loginBtn" type="button" aria-label="로그인" aria-haspopup="true" aria-expanded="false" aria-controls="acctMenu" title="로그인"><span class="lbl">로그인</span></button>
       <div class="acct-menu" id="acctMenu" hidden></div>
@@ -1715,6 +1726,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
 
   </nav>
   <div class="dr-cats"><b class="dr-tt">전체 카테고리</b><div class="dr-cgrid" id="drCats"></div></div>
+  <div class="dr-set"><span>화면 테마</span><div class="thseg" role="radiogroup" aria-label="화면 테마"><button type="button" role="radio" data-th="auto">자동</button><button type="button" role="radio" data-th="light">라이트</button><button type="button" role="radio" data-th="dark">다크</button></div></div>
   <div class="dr-set"><span>효과음 <small>투표할 때만</small></span><button class="sw" id="drSnd" type="button" role="switch" aria-checked="true" aria-label="효과음"><i></i></button></div>
   <div class="dr-foot" id="drFoot"></div>
 </aside>
@@ -3053,7 +3065,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     var age=user.birth?ageBand(user.birth):'-';
     authBody.innerHTML='<button class="x" type="button" data-close aria-label="닫기">'+ic('x')+'</button>'+
       '<h2 id="authTitle">내 정보 '+(user.pro?'<span class="pbadge">프리미엄 체험 중</span>':'')+'</h2>'+
-      '<div class="me"><div><span>로그인</span><b>'+viaName(user.via)+'</b></div><div><span>성별</span><b>'+esc(user.gender)+'</b></div><div><span>연령대</span><b>'+age+'</b></div><div><span>지역</span><b>'+esc(user.region)+'</b></div><div><span>학력</span><b>'+(user.edu?esc(user.edu):'응답 안 함')+'</b></div><div><span>참여한 투표</span><b>'+Object.keys(voted).length+'개</b></div></div>'+
+      '<div class="me"><div><span>로그인</span><b>'+viaName(user.via)+'</b></div><div><span>성별</span><b>'+esc(user.gender||'-')+'</b></div><div><span>연령대</span><b>'+age+'</b></div><div><span>지역</span><b>'+esc(user.region||'-')+'</b></div><div><span>학력</span><b>'+(user.edu?esc(user.edu):'응답 안 함')+'</b></div><div><span>참여한 투표</span><b>'+Object.keys(voted).length+'개</b></div></div>'+
       (NY&&NY.on?'<div class="me"><div><span>랭킹 닉네임</span><b>'+(user.nick?esc(user.nick)+(user.rankPublic?'':' <small>(비공개)</small>'):'없음')+'</b> <button type="button" class="linkbtn" data-me="nick">'+(user.nick?'바꾸기':'정하기')+'</button></div></div>':'')+'<p style="font-size:calc(12px * var(--fs))">프로필은 30일에 한 번만 바꿀 수 있습니다.</p>'+
       (NY&&NY.on&&NY.token&&!NY.sessEmail?'<div class="me"><div><span>이메일</span><b>연결 안 됨</b> <button type="button" class="linkbtn" data-me="mail">연결하기</button></div></div>':'')+
       gameBox()+
@@ -3067,7 +3079,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     function tg(k,on,t){ return '<div><span>'+t+'</span><button type="button" class="tg" role="switch" aria-checked="'+on+'" aria-label="'+t+'" data-me="tg-'+k+'"></button></div>'; }
     return '<h3 class="gm-h" style="margin:14px 0 4px;font-size:calc(14px * var(--fs))">나의 투표 기록</h3><div class="gm-stats"><div data-me="lvshow" style="cursor:pointer"><b>'+esc(GRADES[l][1])+'</b><span>내 등급</span></div><div><b>'+fmt(gN())+'</b><span>투표</span></div><div><b>'+(G.streak||0)+'일</b><span>연속</span></div><div><b>'+G.minor+'</b><span>소수파</span></div></div>'+
       '<div class="badges">'+BADGES.map(function(b){ var on=G.badges.indexOf(b.id)>=0; return '<div class="'+(on?'on':'')+'" title="'+esc(b.d)+'"><i>'+ic(b.ic)+'</i>'+esc(b.t)+'</div>'; }).join('')+'</div>'+
-      '<div class="me">'+tg('snd',soundOn,'효과음')+tg('vibe',vibeOn,'진동 (안드로이드)')+'</div>';
+      '<div class="me"><div><span>화면 테마</span><span class="thseg" role="radiogroup" aria-label="화면 테마" style="margin-left:auto">'+['auto','light','dark'].map(function(k,i){ return '<button type="button" role="radio" data-th="'+k+'" aria-checked="'+(curTheme()===k)+'">'+['자동','라이트','다크'][i]+'</button>'; }).join('')+'</span></div>'+tg('snd',soundOn,'효과음')+tg('vibe',vibeOn,'진동 (안드로이드)')+'</div>';
   }
   function val(id){return document.getElementById(id).value}
   function chk(id){return document.getElementById(id).checked}
@@ -3102,7 +3114,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
         (NY&&NY.on?'<div class="sso">'+NY.providers.filter(function(x){return x==='kakao'||x==='naver'||x==='google'}).map(function(x){return '<button class="'+x+'" type="button" data-am="'+x+'">'+(x==='kakao'?'카카오로 시작하기':x==='naver'?'네이버로 시작하기':'Google로 시작하기')+'</button>'}).join('')+'<button class="btn dark" type="button" data-am="mail">'+ic('log-in')+'이메일로 시작하기</button></div>'
           :'<div class="sso"><button class="kakao" type="button" data-am="kakao">카카오로 시작하기</button><button class="google" type="button" data-am="google">Google로 시작하기</button></div>');
     }else{
-      acctMenu.innerHTML='<div class="am-hd"><b>'+viaName(user.via)+' 계정'+(user.pro?' <span class="pro" style="font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px">PRO</span>':'')+'</b><small>'+esc(user.gender)+' · '+(user.birth?ageBand(user.birth):'-')+' · '+esc(user.region)+' · 참여 '+Object.keys(voted).length+'개</small></div>'+
+      acctMenu.innerHTML='<div class="am-hd"><b>'+viaName(user.via)+' 계정'+(user.pro?' <span class="pro" style="font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px">PRO</span>':'')+'</b><small>'+esc(user.gender||'-')+' · '+(user.birth?ageBand(user.birth):'-')+' · '+esc(user.region||'-')+' · 참여 '+Object.keys(voted).length+'개</small></div>'+
         '<ul><li><button type="button" data-am="me">'+ic('user-round')+'내 정보</button></li>'+
         '<li><button type="button" data-am="int">'+ic('sparkles')+'관심사 설정</button></li>'+
         '<li class="sep" aria-hidden="true"></li>'+
@@ -3175,7 +3187,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
   var drawer=document.getElementById('drawer'), drawerBg=document.getElementById('drawerBg'), menuBtn=document.getElementById('menuBtn'), drMe=document.getElementById('drMe'), drSnd=document.getElementById('drSnd');
   function drawMe(){
     drMe.innerHTML='<span class="av">'+ic('user-round')+'</span>'+(user
-      ?'<span class="tx"><b>내 정보'+(user.pro?' <span class="pro" style="font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px">PRO</span>':'')+'</b><small>'+esc(user.gender)+' · '+(user.birth?ageBand(user.birth):'-')+' · '+esc(user.region)+'</small></span><button type="button" data-dr="me">내 정보 보기</button>'
+      ?'<span class="tx"><b>내 정보'+(user.pro?' <span class="pro" style="font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px">PRO</span>':'')+'</b><small>'+esc(user.gender||'-')+' · '+(user.birth?ageBand(user.birth):'-')+' · '+esc(user.region||'-')+'</small></span><button type="button" data-dr="me">내 정보 보기</button>'
       :'<span class="tx"><b>로그인이 필요해요</b><small>내 그룹별 결과와 투표 기록</small></span><button type="button" data-dr="login">로그인</button>');
     drSnd.setAttribute('aria-checked',soundOn);
     var cur=searchQ?'':filter;
@@ -3195,6 +3207,23 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     if(b.dataset.dr==='me') showMe(); else { auth.dataset.next=''; openAuth(); }
   });
   drSnd.onclick=function(){ sndBtn.click(); drSnd.setAttribute('aria-checked',soundOn); };
+  // 화면 테마: 자동(기기 설정) · 라이트 · 다크
+  var thBtn=document.getElementById('thBtn'), thMeta=document.getElementById('themeColor'), thForced=/[?&]theme=/.test(location.search);
+  function curTheme(){ try{ var t=localStorage.getItem('ny-theme'); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }
+  function isDark(){ var a=document.documentElement.getAttribute('data-theme'); if(a) return a==='dark'; try{ return matchMedia('(prefers-color-scheme: dark)').matches; }catch(e){ return false; } }
+  function applyTheme(){
+    var r=document.documentElement, m=curTheme();
+    if(!thForced&&!document.body.classList.contains('report')){ if(m==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',m); }
+    var dk=isDark(); r.classList.toggle('is-dark',dk);
+    if(thMeta) thMeta.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#0F1117':'#F3F4F8');
+    if(thBtn){ thBtn.setAttribute('aria-label',dk?'라이트 모드로 바꾸기':'다크 모드로 바꾸기'); }
+    document.querySelectorAll('.thseg [data-th]').forEach(function(b){ b.setAttribute('aria-checked',b.dataset.th===m); });
+  }
+  function setTheme(m){ try{ if(m==='auto') localStorage.removeItem('ny-theme'); else localStorage.setItem('ny-theme',m); }catch(e){} thForced=false; applyTheme(); }
+  if(thBtn) thBtn.onclick=function(){ setTheme(isDark()?'light':'dark'); };
+  document.addEventListener('click',function(e){ var b=e.target.closest('.thseg [data-th]'); if(b) setTheme(b.dataset.th); });
+  try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme); }catch(e){}
+  setTimeout(applyTheme,0);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!drawer.hidden){ closeDrawer(); menuBtn.focus(); } });
   window.addEventListener('hashchange',closeDrawer);
   // 하단 플로팅: 맨 위로
