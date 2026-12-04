@@ -3107,7 +3107,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
       authBody.innerHTML='<button class="x" type="button" data-close aria-label="닫기">'+ic('x')+'</button>'+
         '<form class="dgdlg" id="dgf" novalidate><h2 id="authTitle">AI 분신</h2>'+
         '<p class="lead">한 번 맡겨 두면 매일 새 투표에 내 성향과 말투로 한줄평을 대신 달아요. 내 닉네임 옆에 <span class="dg-tag">AI 분신</span> 표시가 붙고, 투표는 하지 않아요.'+(j.week?' 이번 주에 '+j.week+'개를 썼어요.':'')+'</p>'+
-        (j.ready?'':'<p class="msg err">AI 분신은 아직 준비 중이에요. 설정은 저장되고, 준비되면 시작해요.</p>')+
+        (j.mode==='off'?'<p class="msg err">AI 분신은 잠시 쉬는 중이에요. 설정은 저장되고, 다시 열리면 시작해요.</p>':j.mode==='scheduled'?'<p class="hint">시험 운영 중이라 매일 오전에 한 번 모아서 작성해요.</p>':'')+
         '<div class="sw"><b>AI 분신 켜기</b><button type="button" class="tg" role="switch" id="dg-on" aria-checked="'+!!d.enabled+'" aria-label="AI 분신 켜기"></button></div>'+
         '<h4>어떤 글에 쓸까요? <small style="font-weight:400;color:var(--muted)">(안 고르면 전부)</small></h4><div class="ics" role="group" aria-label="분신이 쓸 분야">'+cats.map(function(c){ return '<button type="button" data-dgc="'+esc(c)+'" aria-pressed="'+((d.cats||[]).indexOf(c)>=0)+'">'+esc(catLabel(c))+'</button>'; }).join('')+'</div>'+
         '<h4><label for="dg-p">나는 이런 사람이에요</label></h4><textarea id="dg-p" rows="2" maxlength="300" placeholder="예) 40대 직장인, 실용적인 편, 아이 둘 키우는 중, 여행 좋아함">'+esc(d.persona||'')+'</textarea>'+
@@ -3130,10 +3130,10 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     var sb=f.querySelector('button[type=submit]'); sb.disabled=true; m.textContent='';
     var body={delegate:{enabled:on,consent:ok,daily:+document.getElementById('dg-d').value,persona:document.getElementById('dg-p').value,style:document.getElementById('dg-s').value,
       cats:[].map.call(f.querySelectorAll('[data-dgc][aria-pressed="true"]'),function(x){return x.dataset.dgc})}};
-    if(on) sb.textContent='저장하고 첫 한줄평 쓰는 중…';
+    if(on) sb.textContent='저장하는 중…';
     NY.call('profile',{method:'POST',body:body}).then(function(j){
       var n=j.first&&j.first.written||0;
-      closeDialog(); toast(!on?'AI 분신을 껐어요.':n?'AI 분신이 첫 한줄평을 남겼어요. 내 한줄평에서 볼 수 있어요.':'AI 분신을 켰어요. 매일 새 투표에 한줄평을 남길게요.');
+      closeDialog(); toast(!on?'AI 분신을 껐어요.':n?'AI 분신이 첫 한줄평을 남겼어요. 내 한줄평에서 볼 수 있어요.':j.mode==='scheduled'?'AI 분신을 켰어요. 내일 오전부터 한줄평을 남길게요.':'AI 분신을 켰어요. 매일 새 투표에 한줄평을 남길게요.');
       if(n&&typeof loadMyC==='function') try{ loadMyC(true); }catch(err){}
     }).catch(function(){ sb.disabled=false; sb.textContent='저장'; m.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'; });
   });

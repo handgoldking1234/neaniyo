@@ -2,12 +2,15 @@
 // - 모든 글에 'AI 분신' 표시(ny_comments.by_ai). 투표는 하지 않으므로 득표·참여 수는 그대로다.
 // - 회원이 이미 투표한 글이면 그 선택 쪽으로, 아니면 회원 소개에 맞춰 고른 쪽으로 쓴다.
 // - 정치·선거, 사연·고민, 그림·재능, 퀴즈 글에는 쓰지 않는다.
-// - 하루 한 번 /api/cron/results 가 돌리고, 위임을 켠 순간 /api/profile 이 그 회원 것만 한 번 돌린다.
+// - API 키가 있으면 하루 한 번 /api/cron/results 가 돌리고, 위임을 켠 순간 /api/profile 이 그 회원 것만 한 번 돌린다.
+// - 키가 없으면(초기 시험) Claude 예약 작업이 매일 scripts/delegate-plan.mjs → 작성 → scripts/delegate-sql.mjs 로 넣는다.
 import { db, moderation, judge, SITE } from './_lib.js';
 
 const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || '';
 const MODEL = () => process.env.AI_MODEL || 'claude-haiku-5-5';
 export const delegateReady = () => !!KEY() && process.env.AI_DELEGATE !== 'off';
+// api: 사이트가 Claude API로 직접 씀(켜면 바로 1개) / scheduled: 키가 없으면 매일 예약 작업(scripts/delegate-*.mjs)이 써서 DB에 넣음
+export const delegateMode = () => process.env.AI_DELEGATE === 'off' ? 'off' : KEY() ? 'api' : 'scheduled';
 export const DG_CATS = ['연예', '교육', '밸런스', '라이프', '사회'];
 const SKIP_CATS = new Set(['사연', '그림·재능', '퀴즈', '정치']);
 const POLITIC = /선거|대선|총선|지선|정당|대통령|국회|여당|야당|탄핵|공약|후보|정권|민주당|국민의힘/;
@@ -29,22 +32,34 @@ async function feedPolls() {
   return [];
 }
 
-// 최근 공개된(36시간) 투표 중 분신이 쓸 수 있는 것, 새것부터
-async function candidates(hours = 36) {
-  const now = Date.now(), from = now - hours * 3600e3, out = [];
+// 최근 공개된(36시간) 투표 중 분신이 쓸 수 있는 것, 새것부터. feed: polls.json 배열, up: ny_user_polls 행
+export function normalizePolls(feed, up, now = Date.now(), hours = 36) {
+  const from = now - hours * 3600e3, out = [];
   const ok = p => p && p.q && Array.isArray(p.o) && p.o.length >= 2 && p.o.length <= 6 && (!p.type || p.type === 'vs' || p.type === 'multi') &&
     typeof p.a !== 'number' && !p.qs && p.comments !== false && p.vis !== 'secret' && p.vis !== 'link';
-  (await feedPolls()).forEach(p => {
+  (feed || []).forEach(p => {
     const t = Date.parse(p.at || ''); if (!(t >= from && t <= now) || !ok(p)) return;
     out.push({ id: p.id, q: p.q, o: p.o, desc: p.desc || '', cat: p.cat, sub: p.sub, t });
   });
-  try {
-    const up = await db(`ny_user_polls?select=id,data,updated_at&status=eq.approved&vis=eq.public&updated_at=gte.${new Date(from).toISOString()}&order=updated_at.desc&limit=200`);
-    up.forEach(r => { const p = r.data || {}; if (ok(p)) out.push({ id: r.id, q: p.q, o: p.o, desc: p.desc || '', cat: p.cat, sub: p.sub, t: Date.parse(r.updated_at) }); });
-  } catch {}
+  (up || []).forEach(r => { const p = r.data || {}, t = Date.parse(r.updated_at); if (t >= from && ok(p)) out.push({ id: r.id, q: p.q, o: p.o, desc: p.desc || '', cat: p.cat, sub: p.sub, t }); });
   return out.map(p => { const [c, s] = catOf(p.cat, p.sub); return { ...p, cat: c, sub: s }; })
     .filter(p => /^[\w-]{1,40}$/.test(p.id) && !SKIP_CATS.has(p.cat) && p.sub !== '정치·정책' && !POLITIC.test(p.q + ' ' + p.desc))
     .sort((a, b) => b.t - a.t);
+}
+async function candidates(hours = 36) {
+  let up = [];
+  try { up = await db(`ny_user_polls?select=id,data,updated_at&status=eq.approved&vis=eq.public&updated_at=gte.${new Date(Date.now() - hours * 3600e3).toISOString()}&order=updated_at.desc&limit=200`); } catch {}
+  return normalizePolls(await feedPolls(), up, Date.now(), hours);
+}
+
+// 한 회원이 이번에 쓸 글: 아직 안 쓴 글 중 관심 분야, 직접 투표한 글 먼저. side=회원의 실제 선택(없으면 null)
+export function planFor(d, polls, done, votes, want) {
+  const skip = new Set(done), vmap = {};
+  (votes || []).forEach(v => { if (Array.isArray(v.choice) && v.choice.length) vmap[v.poll_id] = v.choice[0]; });
+  const cats = Array.isArray(d.cats) && d.cats.length ? d.cats : null;
+  return polls.filter(p => !skip.has(p.id) && (!cats || cats.includes(p.cat)))
+    .sort((a, b) => (vmap[b.id] != null) - (vmap[a.id] != null)).slice(0, want)
+    .map(p => ({ poll: p, side: vmap[p.id] != null && vmap[p.id] < p.o.length ? vmap[p.id] : null }));
 }
 
 const SYS = `너는 투표 사이트 '네아니요' 회원 한 명이 미리 맡겨 둔 'AI 분신'이다. 회원 대신 투표 글에 짧은 한줄평을 쓴다. 이 글에는 화면에 'AI 분신' 표시가 붙는다.
@@ -83,16 +98,11 @@ async function runOne(d, polls, mod, want) {
     db(`ny_comments?select=poll_id&user_id=eq.${d.user_id}&poll_id=in.(${ids.join(',')})`),
     db(`ny_votes?select=poll_id,choice&user_id=eq.${d.user_id}&poll_id=in.(${ids.join(',')})`)
   ]);
-  const skip = new Set(done.map(x => x.poll_id)), vmap = {};
-  votes.forEach(v => { if (Array.isArray(v.choice) && v.choice.length) vmap[v.poll_id] = v.choice[0]; });
-  const cats = Array.isArray(d.cats) && d.cats.length ? d.cats : null;
-  // 회원이 직접 투표한 글을 먼저 (그 사람의 실제 선택이라 가장 그 사람다운 의견)
-  const pick = polls.filter(p => !skip.has(p.id) && (!cats || cats.includes(p.cat)))
-    .sort((a, b) => (vmap[b.id] != null) - (vmap[a.id] != null)).slice(0, want * 2);
+  const pick = planFor(d, polls, done.map(x => x.poll_id), votes, want * 2);
   let n = 0;
-  for (const p of pick) {
+  for (const { poll: p, side } of pick) {
     if (n >= want) break;
-    let r; try { r = await ask(d, p, vmap[p.id] != null && vmap[p.id] < p.o.length ? vmap[p.id] : null); } catch (e) { console.error('delegate', e.message); if (/ 40[01] /.test(e.message)) break; continue; }
+    let r; try { r = await ask(d, p, side); } catch (e) { console.error('delegate', e.message); if (/ 40[01] /.test(e.message)) break; continue; }
     if (!r) continue;
     const jd = judge(r.text, mod, []);
     if (jd.action === 'block') continue;

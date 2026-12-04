@@ -3,7 +3,7 @@
 // POST /api/profile {follow:<pollId>, on:true|false} → 그 투표를 만든 사람 팔로우/취소
 // GET /api/profile?delegate=1 → AI 분신 설정, POST /api/profile {delegate:{enabled,cats,persona,style,daily}} → 저장 (켜면 바로 1개 써 봄)
 import { handler, send, fail, db, authUser, body, hash, SUPA_URL } from './_lib.js';
-import { runDelegates, delegateReady, DG_CATS } from './_delegate.js';
+import { runDelegates, delegateReady, delegateMode, DG_CATS } from './_delegate.js';
 const DG_COLS = 'enabled,cats,persona,style,daily,consent_at,last_run_at';
 async function dgStats(uid) {
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
@@ -30,7 +30,7 @@ export default handler(async (req, res) => {
   }
   if (req.method === 'GET' && req.query.delegate) {
     const [r, week] = await Promise.all([db(`ny_delegates?select=${DG_COLS}&user_id=eq.${user.id}`), dgStats(user.id)]);
-    return send(res, 200, { ready: delegateReady(), cats: DG_CATS, delegate: r[0] || null, week });
+    return send(res, 200, { ready: delegateMode() !== 'off', mode: delegateMode(), cats: DG_CATS, delegate: r[0] || null, week });
   }
   if (req.method === 'GET') {
     const r = await db(`ny_profiles?select=${COLS}&id=eq.${user.id}`);
@@ -63,7 +63,7 @@ export default handler(async (req, res) => {
     // 처음 켤 때 바로 하나 써서 어떻게 쓰는지 보여 준다
     let first = null;
     if (on && !(prev[0] && prev[0].enabled) && delegateReady()) first = await runDelegates({ userId: user.id, max: 1 }).catch(e => ({ error: e.message }));
-    return send(res, 200, { delegate: out[0], first, ready: delegateReady() });
+    return send(res, 200, { delegate: out[0], first, mode: delegateMode() });
   }
   if (b.follow) {
     const pid = String(b.follow);
