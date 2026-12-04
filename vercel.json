@@ -51,5 +51,13 @@
       "path": "/api/cron/results",
       "schedule": "0 1 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/cron/results.js": {
+      "maxDuration": 300
+    },
+    "api/profile.js": {
+      "maxDuration": 60
+    }
+  }
 }

@@ -299,3 +299,20 @@ revoke all on function public.ny_top_creators(int, int, uuid) from public, anon,
 alter table public.ny_votes add column if not exists src text;
 alter table public.ny_profiles add column if not exists src text;
 create index if not exists ny_votes_src_idx on public.ny_votes (src, created_at) where src is not null;
+
+-- 13. AI 분신 (2026-12-04): 회원이 맡겨 둔 범위 안에서 회원 이름으로 'AI 분신' 표시와 함께 한줄평 작성 (api/_delegate.js)
+alter table public.ny_comments add column if not exists by_ai boolean not null default false;
+create table if not exists public.ny_delegates (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  enabled boolean not null default false,
+  cats text[] not null default '{}',
+  persona text check (persona is null or char_length(persona) <= 300),
+  style text check (style is null or char_length(style) <= 600),
+  daily int not null default 2 check (daily between 1 and 3),
+  consent_at timestamptz,
+  last_run_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.ny_delegates enable row level security;
+create index if not exists ny_comments_user_poll on public.ny_comments (user_id, poll_id);

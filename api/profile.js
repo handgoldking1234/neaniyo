@@ -1,7 +1,15 @@
 // GET /api/profile → 내 프로필, POST /api/profile → 저장, DELETE /api/profile → 회원 탈퇴
 // GET /api/profile?follow=1 → 내가 팔로우하는 사람 키(ck) 목록과 내 팔로워 수
 // POST /api/profile {follow:<pollId>, on:true|false} → 그 투표를 만든 사람 팔로우/취소
+// GET /api/profile?delegate=1 → AI 분신 설정, POST /api/profile {delegate:{enabled,cats,persona,style,daily}} → 저장 (켜면 바로 1개 써 봄)
 import { handler, send, fail, db, authUser, body, hash, SUPA_URL } from './_lib.js';
+import { runDelegates, delegateReady, DG_CATS } from './_delegate.js';
+const DG_COLS = 'enabled,cats,persona,style,daily,consent_at,last_run_at';
+async function dgStats(uid) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const r = await db(`ny_comments?select=id&user_id=eq.${uid}&by_ai=eq.true&created_at=gte.${since}&limit=500`);
+  return r.length;
+}
 import crypto from 'node:crypto';
 const ckOf = uid => crypto.createHash('sha256').update('ny-ck:' + uid).digest('hex').slice(0, 12);
 const G = ['남성', '여성', '응답 안 함'];
@@ -20,6 +28,10 @@ export default handler(async (req, res) => {
     ]);
     return send(res, 200, { keys: mine.map(x => ckOf(x.followee)), followers: fans.length, me: ckOf(user.id) });
   }
+  if (req.method === 'GET' && req.query.delegate) {
+    const [r, week] = await Promise.all([db(`ny_delegates?select=${DG_COLS}&user_id=eq.${user.id}`), dgStats(user.id)]);
+    return send(res, 200, { ready: delegateReady(), cats: DG_CATS, delegate: r[0] || null, week });
+  }
   if (req.method === 'GET') {
     const r = await db(`ny_profiles?select=${COLS}&id=eq.${user.id}`);
     const votes = await db(`ny_votes?select=poll_id,choice,created_at&user_id=eq.${user.id}&order=created_at.desc&limit=5000`);
@@ -35,6 +47,24 @@ export default handler(async (req, res) => {
   }
   if (req.method !== 'POST') return fail(res, 405, 'method');
   const b = body(req), y = new Date().getFullYear();
+  if (b.delegate && typeof b.delegate === 'object') {
+    const d = b.delegate, on = !!d.enabled;
+    if (on && !d.consent) return fail(res, 400, 'consent');
+    const clean = (v, n) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) || null;
+    const row = {
+      user_id: user.id, enabled: on,
+      cats: (Array.isArray(d.cats) ? d.cats : []).filter(c => DG_CATS.includes(c)),
+      persona: clean(d.persona, 300), style: clean(d.style, 600),
+      daily: [1, 2, 3].includes(+d.daily) ? +d.daily : 2,
+      updated_at: new Date().toISOString(), ...(on ? { consent_at: new Date().toISOString() } : {})
+    };
+    const prev = await db(`ny_delegates?select=enabled&user_id=eq.${user.id}`);
+    const out = await db('ny_delegates?on_conflict=user_id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=representation' });
+    // 처음 켤 때 바로 하나 써서 어떻게 쓰는지 보여 준다
+    let first = null;
+    if (on && !(prev[0] && prev[0].enabled) && delegateReady()) first = await runDelegates({ userId: user.id, max: 1 }).catch(e => ({ error: e.message }));
+    return send(res, 200, { delegate: out[0], first, ready: delegateReady() });
+  }
   if (b.follow) {
     const pid = String(b.follow);
     if (!/^u[\w-]{1,39}$/.test(pid)) return fail(res, 400, 'poll');

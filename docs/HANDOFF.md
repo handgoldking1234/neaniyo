@@ -66,3 +66,12 @@
   - 집계: `ny_admin_stats(days)`, 회원 목록: `ny_admin_members(q, lim)` (schema.sql 9장, iux-cloud에 적용 완료, service role만 호출).
   - API: `GET /api/admin?view=stats&days=` · `?view=members&q=`, `POST {act: ban|unban|setadmin|unadmin, id}` (정지는 Supabase Auth ban).
   - studio 관리자에도 '네아니요' 사이트가 생겨 같은 방문 통계를 볼 수 있음.
+
+## 2026-12-04 작업 (Claude) — AI 분신(위임 한줄평)
+
+- **무엇**: 회원이 내 정보 › AI 분신에서 한 번 켜 두면, 매일 새 투표에 회원 닉네임으로 한줄평을 대신 단다. 글마다 `AI 분신` 표시, 투표는 하지 않음(득표·참여 수 그대로).
+- **규칙**: 회원이 투표한 글은 그 선택 쪽으로, 아니면 회원 소개에 맞는 쪽으로. 정치·선거·사연·그림·퀴즈 글 제외, 운영 규칙(`judge`) 동일 적용. 회원이 고치면 `by_ai=false`(본인 글).
+- **DB** (iux-cloud에 적용 완료): `ny_comments.by_ai`, `ny_delegates` (schema.sql 13장).
+- **API**: `GET /api/profile?delegate=1`, `POST /api/profile {delegate:{...}}` (처음 켤 때 1개 바로 작성). 하루치는 `/api/cron/results`(매일 10:00 KST)가 `api/_delegate.js`의 `runDelegates()`로 씀. 새 함수 파일 없음(함수 11개 유지).
+- **Vercel 환경 변수 필요**: `ANTHROPIC_API_KEY` (없으면 설정만 저장되고 작성 안 함). 선택: `AI_MODEL`(기본 claude-haiku-5-5), `AI_DELEGATE=off`(끄기), `AI_DELEGATE_MAX`(하루 전체 상한, 기본 200).
+- 개인정보처리방침 4항 위탁표에 Anthropic 추가.

@@ -26,7 +26,8 @@ export default handler(async (req, res) => {
     const text = String(b.text || '').trim();
     const jd = judge(text, await moderation(), []);
     if (jd.action === 'block') return send(res, 200, { ok: false, message: jd.message });
-    const patch = { body: text, edited_at: new Date().toISOString() };
+    // AI 분신 글을 회원이 직접 고치면 그때부터 회원이 쓴 글로 본다
+    const patch = { body: text, edited_at: new Date().toISOString(), by_ai: false };
     if (jd.action === 'review') { patch.status = 'review'; patch.rule = jd.rule || null; }
     const r = await db(`ny_comments?id=eq.${id}`, { method: 'PATCH', body: patch, prefer: 'return=representation' });
     if (jd.action === 'review') await mailAdmin('검토 대기 한줄평 (수정됨)', [`규칙: ${jd.name}`, `투표: ${SITE}/?p=${r[0].poll_id}`, `내용: ${text}`]);

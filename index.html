@@ -631,6 +631,17 @@ dialog.auth::backdrop{background:rgba(10,12,20,.45)}
 .cc-rep .cc-av .i{width:12px;height:12px}
 .cc-av{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ede9fe;color:#6d28d9}
 .cc-who{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:calc(13px * var(--fs))}
+.dg-tag{flex:none;white-space:nowrap;padding:0 6px;border-radius:999px;background:#ede9fe;color:#6d28d9;font-size:calc(10.5px * var(--fs));font-weight:700}
+.dgdlg h2{margin-bottom:6px}.dgdlg p.lead{color:var(--muted);font-size:calc(13px * var(--fs));margin:0 0 12px;line-height:1.55}
+.dgdlg .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dgdlg h4{margin:14px 0 6px;font-size:calc(13px * var(--fs))}
+.dgdlg .ics{display:flex;flex-wrap:wrap;gap:6px}
+.dgdlg .ics button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:calc(13px * var(--fs))}
+.dgdlg .ics button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:700}
+.dgdlg textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);resize:vertical;font-size:calc(14px * var(--fs))}
+.dgdlg select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)}
+.dgdlg .agree{display:flex;gap:8px;align-items:flex-start;margin:14px 0 4px;font-size:calc(13px * var(--fs));line-height:1.5}
+.dgdlg .rules{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:calc(12px * var(--fs));line-height:1.6}
 .cc-badge{padding:1px 7px;border-radius:999px;background:#ede9fe;color:#6d28d9;font-size:calc(11px * var(--fs));font-weight:700}
 .cc-lbl{color:var(--muted);font-size:calc(11.5px * var(--fs))}
 .cc-txt{margin:2px 0 0;font-size:calc(14px * var(--fs));line-height:1.5;word-break:break-word}
@@ -3079,12 +3090,54 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
       '<div class="me"><div><span>로그인</span><b>'+viaName(user.via)+'</b></div><div><span>성별</span><b>'+esc(user.gender||'-')+'</b></div><div><span>연령대</span><b>'+age+'</b></div><div><span>지역</span><b>'+esc(user.region||'-')+'</b></div><div><span>학력</span><b>'+(user.edu?esc(user.edu):'응답 안 함')+'</b></div><div><span>참여한 투표</span><b>'+Object.keys(voted).length+'개</b></div></div>'+
       (NY&&NY.on?'<div class="me"><div><span>랭킹 닉네임</span><b>'+(user.nick?esc(user.nick)+(user.rankPublic?'':' <small>(비공개)</small>'):'없음')+'</b> <button type="button" class="linkbtn" data-me="nick">'+(user.nick?'바꾸기':'정하기')+'</button></div></div>':'')+'<p style="font-size:calc(12px * var(--fs))">프로필은 30일에 한 번만 바꿀 수 있습니다.</p>'+
       (NY&&NY.on&&NY.token&&!NY.sessEmail?'<div class="me"><div><span>이메일</span><b>연결 안 됨</b> <button type="button" class="linkbtn" data-me="mail">연결하기</button></div></div>':'')+
+      (NY&&NY.on&&NY.token?'<div class="me"><div><span>AI 분신 <small>(나 대신 한줄평)</small></span><b id="dgState">…</b> <button type="button" class="linkbtn" data-me="dg">설정</button></div></div>':'')+
       gameBox()+
       '<div class="me"><div><span>관심사</span><b>'+(intr.cats&&intr.cats.length?intr.cats.map(function(c){return esc(catLabel(c))}).join(', '):'고르지 않음')+'</b> <button type="button" class="linkbtn" data-me="int">바꾸기</button></div></div>'+
       '<div class="row">'+(user.pro?'<button class="btn" type="button" data-me="unpro">체험 종료</button>':'')+'<button class="btn" type="button" data-me="logout">로그아웃</button></div>'+
       '<p class="hint" style="margin-top:14px"><a href="privacy">개인정보처리방침</a> · <a href="terms">이용약관</a> · <button type="button" data-me="withdraw" style="background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit">회원 탈퇴</button></p>';
     openDialog();
+    if(NY&&NY.on&&NY.token) NY.call('profile?delegate=1').then(function(j){ var el=document.getElementById('dgState'); if(!el) return; var d=j.delegate; el.textContent=d&&d.enabled?'켜짐 · 이번 주 '+(j.week||0)+'개':'꺼짐'; }).catch(function(){ var el=document.getElementById('dgState'); if(el) el.textContent='-'; });
   }
+  // ===== AI 분신: 회원이 미리 맡긴 범위 안에서 내 이름으로 'AI 분신' 표시와 함께 한줄평을 단다 (api/_delegate.js) =====
+  function showDelegate(){
+    authBody.innerHTML='<button class="x" type="button" data-close aria-label="닫기">'+ic('x')+'</button><div class="dgdlg"><h2 id="authTitle">AI 분신</h2><p class="lead">불러오는 중…</p></div>';
+    openDialog();
+    NY.call('profile?delegate=1').then(function(j){
+      var d=j.delegate||{enabled:false,cats:[],persona:'',style:'',daily:2}, cats=j.cats||[];
+      authBody.innerHTML='<button class="x" type="button" data-close aria-label="닫기">'+ic('x')+'</button>'+
+        '<form class="dgdlg" id="dgf" novalidate><h2 id="authTitle">AI 분신</h2>'+
+        '<p class="lead">한 번 맡겨 두면 매일 새 투표에 내 성향과 말투로 한줄평을 대신 달아요. 내 닉네임 옆에 <span class="dg-tag">AI 분신</span> 표시가 붙고, 투표는 하지 않아요.'+(j.week?' 이번 주에 '+j.week+'개를 썼어요.':'')+'</p>'+
+        (j.ready?'':'<p class="msg err">AI 분신은 아직 준비 중이에요. 설정은 저장되고, 준비되면 시작해요.</p>')+
+        '<div class="sw"><b>AI 분신 켜기</b><button type="button" class="tg" role="switch" id="dg-on" aria-checked="'+!!d.enabled+'" aria-label="AI 분신 켜기"></button></div>'+
+        '<h4>어떤 글에 쓸까요? <small style="font-weight:400;color:var(--muted)">(안 고르면 전부)</small></h4><div class="ics" role="group" aria-label="분신이 쓸 분야">'+cats.map(function(c){ return '<button type="button" data-dgc="'+esc(c)+'" aria-pressed="'+((d.cats||[]).indexOf(c)>=0)+'">'+esc(catLabel(c))+'</button>'; }).join('')+'</div>'+
+        '<h4><label for="dg-p">나는 이런 사람이에요</label></h4><textarea id="dg-p" rows="2" maxlength="300" placeholder="예) 40대 직장인, 실용적인 편, 아이 둘 키우는 중, 여행 좋아함">'+esc(d.persona||'')+'</textarea>'+
+        '<h4><label for="dg-s">내 말투 예시 <small style="font-weight:400;color:var(--muted)">(평소 쓰는 댓글 2~3개)</small></label></h4><textarea id="dg-s" rows="3" maxlength="600" placeholder="예) 이건 무조건 전자죠 ㅋㅋ&#10;솔직히 둘 다 별로인데 굳이 고르자면…">'+esc(d.style||'')+'</textarea>'+
+        '<h4><label for="dg-d">하루에 쓸 개수</label> <select id="dg-d">'+[1,2,3].map(function(n){ return '<option'+(+d.daily===n?' selected':'')+'>'+n+'</option>'; }).join('')+'</select></h4>'+
+        '<ul class="rules"><li>내가 투표한 글은 내 선택 쪽으로, 아닌 글은 내 소개에 맞는 쪽으로 써요.</li><li>정치·선거, 사연·고민 글에는 쓰지 않아요. 운영 규칙도 똑같이 적용돼요.</li><li>분신이 쓴 글은 내 한줄평에서 고치거나 지울 수 있어요. 고치면 내가 쓴 글이 돼요.</li><li>글을 만들 때 소개·말투와 투표 내용이 AI 업체(Anthropic)로 전송돼요.</li></ul>'+
+        '<label class="agree"><input type="checkbox" id="dg-ok"'+(d.enabled?' checked':'')+'><span>위 내용을 이해했고, 내 닉네임으로 AI 분신 글이 올라가는 데 동의해요.</span></label>'+
+        '<p class="msg err" id="dg-msg" role="status"></p><button class="btn dark full" type="submit">저장</button></form>';
+    }).catch(function(){ toast('설정을 불러오지 못했어요.'); closeDialog(); });
+  }
+  authBody.addEventListener('click',function(e){
+    var f=e.target.closest('#dgf'); if(!f) return;
+    var c=e.target.closest('[data-dgc]'); if(c){ c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true')); return; }
+    var t=e.target.closest('#dg-on'); if(t) t.setAttribute('aria-checked',String(t.getAttribute('aria-checked')!=='true'));
+  });
+  authBody.addEventListener('submit',function(e){
+    var f=e.target.closest('#dgf'); if(!f) return; e.preventDefault();
+    var on=document.getElementById('dg-on').getAttribute('aria-checked')==='true', ok=document.getElementById('dg-ok').checked, m=document.getElementById('dg-msg');
+    if(on&&!ok){ m.textContent='켜려면 동의 항목을 체크해 주세요.'; return; }
+    var sb=f.querySelector('button[type=submit]'); sb.disabled=true; m.textContent='';
+    var body={delegate:{enabled:on,consent:ok,daily:+document.getElementById('dg-d').value,persona:document.getElementById('dg-p').value,style:document.getElementById('dg-s').value,
+      cats:[].map.call(f.querySelectorAll('[data-dgc][aria-pressed="true"]'),function(x){return x.dataset.dgc})}};
+    if(on) sb.textContent='저장하고 첫 한줄평 쓰는 중…';
+    NY.call('profile',{method:'POST',body:body}).then(function(j){
+      var n=j.first&&j.first.written||0;
+      closeDialog(); toast(!on?'AI 분신을 껐어요.':n?'AI 분신이 첫 한줄평을 남겼어요. 내 한줄평에서 볼 수 있어요.':'AI 분신을 켰어요. 매일 새 투표에 한줄평을 남길게요.');
+      if(n&&typeof loadMyC==='function') try{ loadMyC(true); }catch(err){}
+    }).catch(function(){ sb.disabled=false; sb.textContent='저장'; m.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'; });
+  });
+
   function gameBox(){
     var l=gIdx();
     function tg(k,on,t){ return '<div><span>'+t+'</span><button type="button" class="tg" role="switch" aria-checked="'+on+'" aria-label="'+t+'" data-me="tg-'+k+'"></button></div>'; }
@@ -3104,6 +3157,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
     if(me.dataset.me==='tg-snd'){ soundOn=!soundOn; try{localStorage.setItem(SKEY,soundOn?'on':'off')}catch(err){} sndUI(); if(soundOn) SFX.tick(); return showMe(); }
     if(me.dataset.me==='tg-vibe'){ vibeOn=!vibeOn; try{localStorage.setItem(VKEY,vibeOn?'on':'off')}catch(err){} buzz(30); return showMe(); }
     if(me.dataset.me==='mail') return NY.linkEmail();
+    if(me.dataset.me==='dg') return showDelegate();
     if(me.dataset.me==='withdraw'){
       if(!confirm('탈퇴하면 프로필·한줄평·내가 만든 투표가 삭제되고 되돌릴 수 없어요. 탈퇴할까요?')) return;
       if(!NY||!NY.withdraw) return toast('지금은 탈퇴를 처리할 수 없어요.');
@@ -3583,7 +3637,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
       if(cReply[p.id]===c.id) repHtml+='<form class="cform tform reply" data-cform="'+p.id+'" data-pid="'+c.id+'" novalidate>'+cAv({mine:true,id:'me'+(user&&user.id||'')})+'<label class="sr" for="r-'+c.id+'" hidden>답글</label><textarea class="cin" id="r-'+c.id+'" rows="1" maxlength="'+MOD.limits.maxLength+'" placeholder="'+esc(nm||'익명')+'님에게 답글">'+esc(cDr(p.id+':r'+c.id))+'</textarea><button class="tpost" type="submit">게시</button></form>';
     }
     return '<div class="tc'+(c.pending?' pending':'')+(best?' best':'')+(reps?'':' sub')+((reps&&(nrep&&open||cReply[p.id]===c.id))?' has-rep':'')+'" data-tc="'+c.id+'">'+cAv(c)+
-      '<div class="tb"><div class="th"><b class="tn'+(nm?'':' anon')+'">'+(nm?esc(nm):'익명 투표러')+'</b>'+(c.op?'<span class="top-tag">작성자</span>':'')+(p.o[c.o]!=null?'<span class="tside" style="--c:'+OPC[c.o%OPC.length]+'" title="'+esc(p.o[c.o])+' 선택">'+esc(p.o[c.o])+'</span>':'')+'<span class="tt">'+esc(c.at||'')+(c.ed?' · 수정됨':'')+'</span></div>'+
+      '<div class="tb"><div class="th"><b class="tn'+(nm?'':' anon')+'">'+(nm?esc(nm):'익명 투표러')+'</b>'+(c.dg?'<span class="dg-tag" title="회원이 맡겨 둔 AI 분신이 쓴 글이에요">AI 분신</span>':'')+(c.op?'<span class="top-tag">작성자</span>':'')+(p.o[c.o]!=null?'<span class="tside" style="--c:'+OPC[c.o%OPC.length]+'" title="'+esc(p.o[c.o])+' 선택">'+esc(p.o[c.o])+'</span>':'')+'<span class="tt">'+esc(c.at||'')+(c.ed?' · 수정됨':'')+'</span></div>'+
       (cEdit[c.id]?'<form class="cform tform cedit" data-cform="'+p.id+'" data-eid="'+c.id+'" novalidate><textarea class="cin" rows="1" maxlength="'+MOD.limits.maxLength+'" aria-label="한줄평 고치기">'+esc(cDr(p.id+':e'+c.id,c.text))+'</textarea><button type="button" class="tcancel" data-act="cedit" data-cid="'+c.id+'">취소</button><button class="tpost" type="submit">저장</button></form>':'<p class="tx">'+esc(c.text)+'</p>')+(c.review?'<p class="trv">검토 중이라 나에게만 보여요</p>':'')+
       '<div class="ops"><button type="button" data-act="like" data-cid="'+c.id+'" aria-pressed="'+!!c.liked+'" aria-label="공감">'+ic('heart')+(c.likes>0?fmt(c.likes):'')+'</button>'+
       (reps!==null?'<button type="button" data-act="reply" data-cid="'+c.id+'" aria-label="답글 달기">'+ic('message-circle')+(nrep?nrep:'')+'</button>':'<button type="button" data-act="reply" data-cid="'+(c.pid||'')+'" data-to="'+esc(nm||'')+'" aria-label="답글 달기">'+ic('message-circle')+'</button>')+
@@ -4682,7 +4736,7 @@ html.vw-lock,html.vw-lock body{overflow:hidden}
         var p=polls.find(function(x){return x.id===c.poll}), side=p&&p.o[c.o]!=null?'<span class="mi-side" style="background:'+OPC[c.o%OPC.length]+';color:#fff">'+esc(p.o[c.o])+'</span>':'';
         var fresh=c.lastReply>MYC_SEEN;
         return '<li><a class="mine-it" href="?p='+encodeURIComponent(c.poll)+'"><span class="mi-top">'+(p?catIc(p.cat)+'<span>'+catLabel(p.cat)+'</span>':'')+'<span class="mi-t">'+ago((Date.now()-c.ts)/36e5)+(c.pid?' 답글':' 한줄평')+'</span></span>'+
-          '<span class="mi-q2">'+esc(p?p.q:'(목록에서 내려간 투표)')+'</span><b class="mi-q">'+esc(c.text)+'</b>'+
+          '<span class="mi-q2">'+esc(p?p.q:'(목록에서 내려간 투표)')+'</span><b class="mi-q">'+(c.dg?'<span class="dg-tag">AI 분신</span> ':'')+esc(c.text)+'</b>'+
           '<span class="mi-row">'+side+'<span class="mi-c">'+ic('heart')+fmt(c.likes||0)+'</span><span class="mi-c">'+ic('message-circle')+'답글 '+fmt(c.replies||0)+'</span>'+(fresh?'<span class="mi-new">새 답글</span>':'')+(c.review?'<span class="mi-b">검토 중</span>':'')+(c.ed?'<span class="mi-b">수정됨</span>':'')+'</span></a></li>';
       }).join('');
       if(!(NY&&NY.uid)) html='<li class="mine-empty">로그인하면 내가 쓴 한줄평과 받은 공감·답글을 모아 볼 수 있어요.<button type="button" class="btn dark" id="mineLogin2">로그인</button></li>';

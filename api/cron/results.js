@@ -1,5 +1,7 @@
 // Vercel Cron (vercel.json): 하루 한 번, 투표 24시간이 지난 회원에게 결과를 한 통으로 묶어 보낸다.
+// 같은 크론에서 AI 분신(위임한 회원의 한줄평)도 하루치를 쓴다 (Hobby 요금제는 크론이 하루 한 번)
 import { send, fail, db, rpc, adminGetUser, mail, esc, SITE, configured } from '../_lib.js';
+import { runDelegates } from '../_delegate.js';
 
 async function pollTitles(ids) {
   // 피드·기본 투표는 JSON 파일에서, 사용자 투표는 DB에서 제목·보기를 찾는다
@@ -15,8 +17,14 @@ async function pollTitles(ids) {
 export default async function (req, res) {
   if (!configured()) return fail(res, 503, 'backend-not-configured');
   if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return fail(res, 401, 'cron');
+  const results = await sendResults().catch(e => { console.error(e); return { error: e.message }; });
+  const delegates = await runDelegates().catch(e => ({ error: e.message }));
+  send(res, 200, { ...results, delegates });
+}
+
+async function sendResults() {
   const due = await db(`ny_result_alerts?select=user_id,poll_id&sent_at=is.null&send_at=lte.${new Date().toISOString()}&order=user_id&limit=2000`);
-  if (!due.length) return send(res, 200, { sent: 0 });
+  if (!due.length) return { sent: 0 };
   const ids = [...new Set(due.map(d => d.poll_id))];
   const [counts, polls] = await Promise.all([rpc('ny_poll_counts', { ids }), pollTitles(ids)]);
   const byUser = {};
@@ -41,5 +49,5 @@ export default async function (req, res) {
     }
     await db(`ny_result_alerts?user_id=eq.${uid}&poll_id=in.(${list.map(encodeURIComponent).join(',')})`, { method: 'PATCH', body: { sent_at: new Date().toISOString() } });
   }
-  send(res, 200, { sent, users: Object.keys(byUser).length });
+  return { sent, users: Object.keys(byUser).length };
 }

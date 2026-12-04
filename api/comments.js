@@ -3,13 +3,13 @@
 import crypto from 'node:crypto';
 import { handler, send, fail, db, rpc, authUser, body, moderation, judge, mailAdmin, SITE } from './_lib.js';
 
-const COLS = 'id,user_id,parent_id,side,body,status,rule,likes,created_at,edited_at';
+const COLS = 'id,user_id,parent_id,side,body,status,rule,likes,created_at,edited_at,by_ai';
 // 사용자 ID는 내보내지 않고, 프로필 색을 고르기 위한 짧은 값만 준다
 const avKey = uid => parseInt(crypto.createHash('sha256').update('ny-av:' + uid).digest('hex').slice(0, 6), 16) % 360;
 const shape = (c, uid, liked, names = {}, owner = null) => ({
   id: c.id, o: c.side, text: c.body, likes: c.likes, ts: Date.parse(c.created_at), pid: c.parent_id || undefined, ed: c.edited_at ? 1 : undefined,
   name: names[c.user_id] || null, av: avKey(c.user_id), op: !!owner && c.user_id === owner || undefined,
-  mine: !!uid && c.user_id === uid, liked: !!liked, review: c.status === 'review' ? { rule: c.rule } : undefined
+  mine: !!uid && c.user_id === uid, liked: !!liked, dg: c.by_ai || undefined, review: c.status === 'review' ? { rule: c.rule } : undefined
 });
 // 닉네임 공개에 동의한 사람만 이름을 보여 준다
 async function namesOf(list) {
@@ -44,7 +44,7 @@ export default handler(async (req, res) => {
   if (req.method === 'GET' && req.query.mine) {
     if (!user) return fail(res, 401, 'login');
     const [mineC, myPolls] = await Promise.all([
-      db(`ny_comments?select=id,poll_id,parent_id,side,body,status,likes,created_at,edited_at&user_id=eq.${user.id}&status=neq.hidden&order=created_at.desc&limit=200`),
+      db(`ny_comments?select=id,poll_id,parent_id,side,body,status,likes,created_at,edited_at,by_ai&user_id=eq.${user.id}&status=neq.hidden&order=created_at.desc&limit=200`),
       db(`ny_user_polls?select=id&user_id=eq.${user.id}&limit=300`)
     ]);
     const myIds = mineC.map(c => c.id), pollIds = myPolls.map(x => x.id);
@@ -57,7 +57,7 @@ export default handler(async (req, res) => {
     const made = {};
     onMade.forEach(c => { if (c.user_id === user.id) return; const m = made[c.poll_id] || (made[c.poll_id] = { n: 0, last: 0 }); m.n++; const t = Date.parse(c.created_at); if (t > m.last) m.last = t; });
     return send(res, 200, {
-      comments: mineC.map(c => ({ id: c.id, poll: c.poll_id, pid: c.parent_id || undefined, o: c.side, text: c.body, likes: c.likes, ts: Date.parse(c.created_at), review: c.status === 'review' || undefined, ed: c.edited_at ? 1 : undefined, replies: rc[c.id] || 0, lastReply: rl[c.id] || 0 })),
+      comments: mineC.map(c => ({ id: c.id, poll: c.poll_id, pid: c.parent_id || undefined, o: c.side, text: c.body, likes: c.likes, ts: Date.parse(c.created_at), review: c.status === 'review' || undefined, ed: c.edited_at ? 1 : undefined, dg: c.by_ai || undefined, replies: rc[c.id] || 0, lastReply: rl[c.id] || 0 })),
       made
     });
   }
